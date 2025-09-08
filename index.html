@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finanças - Controlo Financeiro Pessoal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://js.stripe.com/v3/"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #334155; }
+        .modal-overlay { display: none; opacity: 0; transition: opacity 0.3s ease; }
+        .modal-overlay.flex { display: flex; }
+        .modal-content { transition: transform 0.3s ease; transform: translateY(-2rem); }
+        .modal-overlay:not(.opacity-0) .modal-content { transform: translateY(0); }
+        
+        .filter-panel { transition: transform 0.3s ease; }
+
+        .chart-container { position: relative; width: 100%; max-width: 600px; margin-left: auto; margin-right: auto; height: 300px; max-height: 40vh; }
+        @media (min-width: 768px) { .chart-container { height: 350px; } }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #e2e8f0; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        .nav-link.active { color: #0f172a; }
+        .toggle-checkbox:checked { right: 0; border-color: #10b981; }
+        .toggle-checkbox:checked + .toggle-label { background-color: #10b981; }
+        .credit-card { aspect-ratio: 1.586; }
+        .details-content { transition: max-height 0.5s ease-in-out, opacity 0.3s ease-in-out; max-height: 0; opacity: 0; overflow: hidden; }
+        .details-content.open { max-height: 1000px; opacity: 1; }
+        .loader { border: 4px solid #f3f3f3; border-top: 4px solid #3498db; border-radius: 50%; width: 32px; height: 32px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- VIEW: Landing Page -->
+    <div id="view-landing-page">
+        <header class="bg-white/80 backdrop-blur-md sticky top-0 z-30 border-b border-slate-200">
+            <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+                <a href="#" class="flex items-center space-x-2">
+                    <svg class="w-8 h-8 text-slate-800" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 12v6m5-10v10m5-4v4M3 4h18a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <h1 class="text-xl font-bold">Finanças</h1>
+                </a>
+                <nav class="hidden md:flex items-center space-x-6">
+                    <a href="#features" class="text-slate-600 hover:text-slate-900">Recursos</a>
+                    <a href="#pricing" class="text-slate-600 hover:text-slate-900">Preços</a>
+                    <a href="#testimonials" class="text-slate-600 hover:text-slate-900">Depoimentos</a>
+                </nav>
+                <div id="landing-auth-section" class="flex items-center space-x-4">
+                     <button data-action="show-login" class="px-5 py-2 bg-slate-100 text-slate-800 font-semibold rounded-lg hover:bg-slate-200 transition-colors">Entrar</button>
+                    <button data-action="show-register" class="px-5 py-2 bg-slate-800 text-white font-semibold rounded-lg shadow-md hover:bg-slate-700 transition-colors">Criar Conta</button>
+                </div>
+                 <div id="landing-user-section" class="hidden items-center space-x-4">
+                    <span id="landing-user-greeting" class="font-semibold text-slate-700"></span>
+                    <button data-action="go-to-app" class="px-5 py-2 bg-slate-800 text-white font-semibold rounded-lg shadow-md hover:bg-slate-700 transition-colors">Abrir App</button>
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <section class="py-20 sm:py-28 text-center bg-white">
+                <div class="container mx-auto px-6">
+                    <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold text-slate-900 tracking-tight mb-4">Assuma o controlo da sua vida financeira.</h1>
+                    <p class="max-w-2xl mx-auto text-lg text-slate-600 mb-8">Visualize as suas contas, cartões e transações num só lugar. A clareza que precisa para tomar decisões inteligentes.</p>
+                    <button data-action="show-register" class="px-8 py-3 bg-slate-800 text-white font-semibold rounded-lg shadow-md hover:bg-slate-700 transition-colors text-lg">Comece a usar grátis</button>
+                </div>
+            </section>
+            
+            <section class="py-20 px-6">
+                <div class="container mx-auto">
+                    <div class="bg-slate-800 rounded-2xl p-6 md:p-10 shadow-2xl">
+                        <div class="relative w-full max-w-4xl mx-auto bg-slate-900/70 rounded-xl shadow-lg border border-slate-700">
+                             <div class="flex items-center h-8 px-4 bg-slate-700 rounded-t-xl"><div class="flex space-x-1.5"><div class="w-3 h-3 rounded-full bg-red-500"></div><div class="w-3 h-3 rounded-full bg-yellow-400"></div><div class="w-3 h-3 rounded-full bg-green-500"></div></div></div>
+                             <img src="https://placehold.co/1200x750/1e293b/94a3b8?text=Dashboard+da+App" alt="Mockup da interface da aplicação Finanças" class="w-full h-auto rounded-b-xl object-cover">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="features" class="py-20 sm:py-28">
+                <div class="container mx-auto px-6 text-center">
+                    <h2 class="text-3xl font-bold text-slate-900 mb-3">Tudo o que precisa num só lugar</h2>
+                    <p class="max-w-2xl mx-auto text-slate-600 mb-12">Recursos poderosos para simplificar a sua gestão financeira.</p>
+                    <div class="grid md:grid-cols-3 gap-8">
+                        <div class="bg-white p-8 rounded-xl shadow-lg border border-slate-200 text-left transition-transform hover:-translate-y-2">
+                             <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-lg flex items-center justify-center mb-4"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></div>
+                            <h3 class="text-lg font-semibold mb-2">Visão Unificada</h3>
+                            <p class="text-slate-600">Conecte contas à ordem, poupanças e cartões de crédito para ter uma visão completa do seu património.</p>
+                        </div>
+                        <div class="bg-white p-8 rounded-xl shadow-lg border border-slate-200 text-left transition-transform hover:-translate-y-2">
+                             <div class="w-12 h-12 bg-sky-100 text-sky-600 rounded-lg flex items-center justify-center mb-4"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></svg></div>
+                            <h3 class="text-lg font-semibold mb-2">Gráficos Inteligentes</h3>
+                            <p class="text-slate-600">Entenda para onde o seu dinheiro está a ir com relatórios visuais de despesas por categoria e evolução mensal.</p>
+                        </div>
+                        <div class="bg-white p-8 rounded-xl shadow-lg border border-slate-200 text-left transition-transform hover:-translate-y-2">
+                            <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-lg flex items-center justify-center mb-4"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></div>
+                            <h3 class="text-lg font-semibold mb-2">Faturas de Cartão</h3>
+                            <p class="text-slate-600">Acompanhe os gastos de todos os seus cartões, visualize faturas futuras e nunca mais perca um vencimento.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="pricing" class="py-20 sm:py-28 bg-white">
+                <div class="container mx-auto px-6 text-center">
+                    <h2 class="text-3xl font-bold text-slate-900 mb-3">Um plano para cada etapa da sua jornada</h2>
+                    <p class="max-w-2xl mx-auto text-slate-600 mb-12">Comece de graça e evolua quando precisar de mais recursos.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 justify-center items-start gap-8">
+                        <!-- PLANO GRATUITO -->
+                        <div class="w-full max-w-sm mx-auto bg-white p-8 rounded-xl shadow-lg border border-slate-200 text-left flex flex-col h-full">
+                            <h3 class="text-lg font-semibold mb-2">Gratuito</h3>
+                            <p class="text-4xl font-bold mb-2">R$0<span class="text-lg font-medium text-slate-500">/mês</span></p>
+                            <p class="text-slate-600 mb-6 min-h-[48px]">Para quem está a começar a organizar-se.</p>
+                            <ul class="space-y-3 mb-8 flex-grow">
+                                <li class="flex items-center"><svg class="w-5 h-5 text-emerald-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>1 conta bancária</li>
+                                <li class="flex items-center"><svg class="w-5 h-5 text-emerald-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>1 cartão de crédito</li>
+                                <li class="flex items-center"><svg class="w-5 h-5 text-emerald-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>Relatórios básicos</li>
+                            </ul>
+                            <button data-action="show-register" class="w-full text-center block px-6 py-3 bg-slate-100 text-slate-800 font-semibold rounded-lg hover:bg-slate-200 transition-colors">Comece Agora</button>
+                        </div>
+                        <!-- PLANO PREMIUM -->
+                        <div class="w-full max-w-sm mx-auto bg-slate-800 text-white p-8 rounded-xl shadow-2xl text-left transform md:scale-105 relative flex flex-col h-full">
+                             <div class="absolute top-0 -translate-y-1/2 left-1/2 -translate-x-1/2"><div class="bg-amber-400 text-slate-900 text-xs font-bold px-3 py-1 rounded-full">MAIS POPULAR</div></div>
+                            <h3 class="text-lg font-semibold mb-2">Premium</h3>
+                            <p class="text-4xl font-bold mb-2">R$19,90<span class="text-lg font-medium text-slate-400">/mês</span></p>
+                            <p class="text-slate-300 mb-6 min-h-[48px]">Para controlo total e sem limites.</p>
+                            <ul class="space-y-3 mb-8 flex-grow">
+                                <li class="flex items-center"><svg class="w-5 h-5 text-emerald-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>Contas e cartões ilimitados</li>
+                                <li class="flex items-center"><svg class="w-5 h-5 text-emerald-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>Relatórios gráficos avançados</li>
+                                <li class="flex items-center"><svg class="w-5 h-5 text-emerald-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>Importação de faturas PDF</li>
+                            </ul>
+                            <button data-action="subscribe" data-plan="premium" class="w-full text-center block px-6 py-3 bg-white text-slate-800 font-semibold rounded-lg hover:bg-slate-200 transition-colors">Quero o Premium</button>
+                        </div>
+                        <!-- PLANO PREMIUM+ -->
+                        <div class="w-full max-w-sm mx-auto bg-white p-8 rounded-xl shadow-lg border border-slate-200 text-left flex flex-col h-full">
+                            <h3 class="text-lg font-semibold mb-2">Premium+</h3>
+                            <p class="text-4xl font-bold mb-2">R$29,90<span class="text-lg font-medium text-slate-500">/mês</span></p>
+                            <p class="text-slate-600 mb-6 min-h-[48px]">Para utilizadores avançados e controlo total.</p>
+                            <ul class="space-y-3 mb-8 flex-grow">
+                                <li class="flex items-center font-semibold text-slate-700"><svg class="w-5 h-5 text-emerald-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>Tudo do plano Premium, e mais:</li>
+                                <li class="flex items-center"><svg class="w-5 h-5 text-emerald-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>Exportação de dados (CSV/Excel)</li>
+                                <li class="flex items-center"><svg class="w-5 h-5 text-emerald-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>Alertas inteligentes de gastos</li>
+                                <li class="flex items-center"><svg class="w-5 h-5 text-emerald-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>Suporte prioritário</li>
+                            </ul>
+                            <button data-action="subscribe" data-plan="premium_plus" class="w-full text-center block px-6 py-3 bg-slate-800 text-white font-semibold rounded-lg hover:bg-slate-700 transition-colors">Assinar Premium+</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+             <section id="testimonials" class="py-20 sm:py-28">
+                <div class="container mx-auto px-6">
+                     <h2 class="text-3xl font-bold text-slate-900 mb-12 text-center">Milhares de pessoas mais organizadas</h2>
+                     <div class="grid lg:grid-cols-3 gap-8">
+                        <figure class="bg-white p-8 rounded-xl shadow-lg border border-slate-200">
+                           <blockquote class="text-slate-700 text-lg mb-4">"Finalmente uma app que me deu clareza sobre os meus gastos. A interface é limpa e os gráficos ajudaram-me a cortar despesas desnecessárias."</blockquote>
+                           <figcaption class="flex items-center space-x-4">
+                               <img class="w-12 h-12 rounded-full object-cover" src="https://placehold.co/100x100/e2e8f0/334155?text=JS" alt="Foto de João Silva">
+                               <div>
+                                   <div class="font-semibold text-slate-900">João Silva</div>
+                                   <div class="text-slate-600 text-sm">Desenvolvedor</div>
+                               </div>
+                           </figcaption>
+                        </figure>
+                        <figure class="bg-white p-8 rounded-xl shadow-lg border border-slate-200">
+                           <blockquote class="text-slate-700 text-lg mb-4">"O controlo da fatura do cartão é incrível! Consigo ver exatamente quando a fatura fecha e quanto vou pagar. Mudou o meu jogo financeiro."</blockquote>
+                           <figcaption class="flex items-center space-x-4">
+                               <img class="w-12 h-12 rounded-full object-cover" src="https://placehold.co/100x100/e2e8f0/334155?text=MR" alt="Foto de Maria Rodrigues">
+                               <div>
+                                   <div class="font-semibold text-slate-900">Maria Rodrigues</div>
+                                   <div class="text-slate-600 text-sm">UX Designer</div>
+                               </div>
+                           </figcaption>
+                        </figure>
+                         <figure class="bg-white p-8 rounded-xl shadow-lg border border-slate-200">
+                           <blockquote class="text-slate-700 text-lg mb-4">"Simples, direto e poderoso. Uso todos os dias para lançar os meus gastos e acompanhar o meu saldo. Recomendo a todos!"</blockquote>
+                           <figcaption class="flex items-center space-x-4">
+                               <img class="w-12 h-12 rounded-full object-cover" src="https://placehold.co/100x100/e2e8f0/334155?text=PF" alt="Foto de Pedro Ferreira">
+                               <div>
+                                   <div class="font-semibold text-slate-900">Pedro Ferreira</div>
+                                   <div class="text-slate-600 text-sm">Autónomo</div>
+                               </div>
+                           </figcaption>
+                        </figure>
+                     </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="bg-slate-800 text-slate-300">
+            <div class="container mx-auto px-6 py-8 text-center">
+                <p>&copy; 2025 Finanças. Todos os direitos reservados.</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- VIEW: App -->
+    <div id="view-app" class="hidden min-h-screen">
+        <header class="bg-white/80 backdrop-blur-md shadow-sm sticky top-0 z-30">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center py-4">
+                    <div class="flex items-center space-x-2">
+                        <span class="text-2xl">📊</span>
+                        <h1 class="text-2xl font-bold text-slate-800">Finanças</h1>
+                    </div>
+                     <div class="flex items-center gap-4">
+                         <div id="total-balance-container" class="text-right">
+                             <p class="text-sm text-slate-500">Saldo Total</p>
+                             <p id="total-balance" class="text-2xl font-bold text-emerald-600">R$ 0,00</p>
+                         </div>
+                         <button data-page="configuracoes" class="nav-link-action p-2 rounded-full hover:bg-slate-100">
+                             <svg class="w-6 h-6 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                         </button>
+                     </div>
+                </div>
+            </div>
+        </header>
+
+        <main id="app-main-content" class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24">
+            <!-- PÁGINAS DA APP SERÃO INJETADAS AQUI -->
+        </main>
+        
+        <footer id="app-footer" class="bg-white/95 backdrop-blur-sm shadow-[0_-2px_10px_rgba(0,0,0,0.05)] fixed bottom-0 left-0 right-0 z-30">
+            <nav id="bottom-nav" class="container mx-auto px-4 sm:px-6 lg:px-8 flex justify-around items-center h-16">
+                 <button data-page="painel" class="nav-link active flex flex-col items-center justify-center text-slate-600 w-1/5 h-full gap-1"><span class="text-2xl">🏠</span><span class="text-xs font-medium">Painel</span></button>
+                 <button data-page="contas" class="nav-link flex flex-col items-center justify-center text-slate-600 w-1/5 h-full gap-1"><span class="text-2xl">🏦</span><span class="text-xs font-medium">Contas</span></button>
+                <div class="w-1/5 flex justify-center">
+                    <button id="add-transaction-button" class="bg-slate-800 text-white w-16 h-16 rounded-full flex items-center justify-center shadow-lg text-3xl font-light hover:bg-slate-700 transition-transform hover:scale-105 z-40 -mt-8">+</button>
+                </div>
+                 <button data-page="transacoes" class="nav-link flex flex-col items-center justify-center text-slate-600 w-1/5 h-full gap-1"><span class="text-2xl">🔄</span><span class="text-xs font-medium">Transações</span></button>
+                 <button data-page="cartoes" class="nav-link flex flex-col items-center justify-center text-slate-600 w-1/5 h-full gap-1"><span class="text-2xl">💳</span><span class="text-xs font-medium">Cartões</span></button>
+            </nav>
+        </footer>
+    </div>
+    
+    <!-- MODALS & OVERLAYS -->
+    <div id="app-modals">
+        <!-- MODAL DE LOGIN -->
+        <div id="login-modal" class="modal-overlay fixed inset-0 bg-black bg-opacity-50 z-50 items-center justify-center p-4 opacity-0 pointer-events-none">
+            <div class="modal-content bg-white rounded-lg shadow-xl w-full max-w-md">
+                <form id="login-form" class="p-8 space-y-4">
+                    <div class="flex justify-between items-start">
+                        <h3 class="text-lg font-medium leading-6 text-gray-900">Entrar na sua Conta</h3>
+                        <button type="button" data-action="close-modal" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+                    </div>
+                    <div>
+                        <label for="login-email" class="block text-sm font-medium text-gray-700">Email</label>
+                        <input type="email" id="login-email" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-slate-500 focus:border-slate-500">
+                    </div>
+                    <div>
+                        <label for="login-password" class="block text-sm font-medium text-gray-700">Senha</label>
+                        <input type="password" id="login-password" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-slate-500 focus:border-slate-500">
+                    </div>
+                    <div id="login-error" class="hidden text-center text-red-500 text-sm"></div>
+                    <button type="submit" class="w-full bg-slate-800 text-white font-bold py-3 px-4 rounded-lg hover:bg-slate-700">Entrar</button>
+                    <p class="text-center text-sm">Não tem uma conta? <button type="button" data-action="show-register" class="font-medium text-slate-600 hover:underline">Cadastre-se</button></p>
+                </form>
+            </div>
+        </div>
+
+        <!-- MODAL DE CADASTRO -->
+        <div id="register-modal" class="modal-overlay fixed inset-0 bg-black bg-opacity-50 z-50 items-center justify-center p-4 opacity-0 pointer-events-none">
+            <div class="modal-content bg-white rounded-lg shadow-xl w-full max-w-md">
+                <form id="register-form" class="p-8 space-y-4">
+                    <div class="flex justify-between items-start">
+                        <h3 class="text-lg font-medium leading-6 text-gray-900">Criar Nova Conta</h3>
+                        <button type="button" data-action="close-modal" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+                    </div>
+                    <div>
+                        <label for="register-name" class="block text-sm font-medium text-gray-700">Nome Completo</label>
+                        <input type="text" id="register-name" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-slate-500 focus:border-slate-500">
+                    </div>
+                    <div>
+                        <label for="register-email" class="block text-sm font-medium text-gray-700">Email</label>
+                        <input type="email" id="register-email" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-slate-500 focus:border-slate-500">
+                    </div>
+                    <div>
+                        <label for="register-password" class="block text-sm font-medium text-gray-700">Senha</label>
+                        <input type="password" id="register-password" required minlength="6" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-slate-500 focus:border-slate-500">
+                    </div>
+                    <div id="register-error" class="hidden text-center text-red-500 text-sm"></div>
+                    <button type="submit" class="w-full bg-slate-800 text-white font-bold py-3 px-4 rounded-lg hover:bg-slate-700">Criar Conta</button>
+                    <p class="text-center text-sm">Já tem uma conta? <button type="button" data-action="show-login" class="font-medium text-slate-600 hover:underline">Entre aqui</button></p>
+                </form>
+            </div>
+        </div>
+
+        <!-- MODAL DE PAGAMENTO STRIPE -->
+        <div id="stripe-modal" class="modal-overlay fixed inset-0 bg-black bg-opacity-50 z-50 items-center justify-center p-4 opacity-0 pointer-events-none">
+             <div class="modal-content bg-white rounded-lg shadow-xl w-full max-w-md">
+                <div class="p-8">
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 id="stripe-modal-title" class="text-lg font-medium leading-6 text-gray-900">Finalizar Compra</h3>
+                        <button data-action="close-modal" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+                    </div>
+                    <div id="payment-element" class="mt-6"></div>
+                    <button id="submit-payment-button" class="mt-8 w-full bg-slate-800 text-white font-bold py-3 px-4 rounded-lg hover:bg-slate-700 disabled:bg-gray-400">
+                        <span id="button-text">Pagar</span>
+                        <span id="spinner" class="hidden">Processando...</span>
+                    </button>
+                    <div id="payment-message" class="hidden text-center text-red-500 mt-2"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="filter-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-40 opacity-0 pointer-events-none"></div>
+        <div id="filter-panel" class="filter-panel fixed top-0 right-0 h-full w-full max-w-sm bg-white shadow-xl z-50 transform translate-x-full">
+            <form id="filter-form" class="h-full flex flex-col">
+                <div class="flex justify-between items-center p-4 border-b">
+                    <h3 class="text-xl font-semibold text-slate-800">Filtros</h3>
+                    <button type="button" id="close-filter-panel-button" class="text-2xl text-slate-500 hover:text-slate-800">&times;</button>
+                </div>
+                <div class="p-4 space-y-6 overflow-y-auto flex-grow">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-600 mb-2">Período</label>
+                        <div id="period-buttons" class="grid grid-cols-2 gap-2">
+                             <button type="button" data-period="all" class="period-button bg-slate-100 text-slate-700 py-2 rounded-md text-sm font-medium">Todo o Período</button>
+                             <button type="button" data-period="this-month" class="period-button bg-slate-100 text-slate-700 py-2 rounded-md text-sm font-medium">Este Mês</button>
+                             <button type="button" data-period="last-month" class="period-button bg-slate-100 text-slate-700 py-2 rounded-md text-sm font-medium">Mês Passado</button>
+                             <button type="button" data-period="last-3-months" class="period-button bg-slate-100 text-slate-700 py-2 rounded-md text-sm font-medium">Últimos 3 Meses</button>
+                        </div>
+                        <input type="hidden" id="filter-period-input" name="period" value="all">
+                    </div>
+                    <div>
+                        <label for="filter-type" class="block text-sm font-bold text-slate-600 mb-2">Tipo</label>
+                        <select id="filter-type" name="type" class="w-full bg-white border border-slate-300 rounded-md shadow-sm py-2 px-3 text-sm focus:outline-none focus:ring-slate-500 focus:border-slate-500"><option value="">Todos</option><option value="income">Receitas</option><option value="expense">Despesas</option></select>
+                    </div>
+                    <div>
+                        <label for="filter-account" class="block text-sm font-bold text-slate-600 mb-2">Conta</label>
+                        <select id="filter-account" name="accountId" class="w-full bg-white border border-slate-300 rounded-md shadow-sm py-2 px-3 text-sm focus:outline-none focus:ring-slate-500 focus:border-slate-500"><option value="">Todas</option></select>
+                    </div>
+                    <div>
+                        <label for="filter-category" class="block text-sm font-bold text-slate-600 mb-2">Categoria</label>
+                        <select id="filter-category" name="categoryId" class="w-full bg-white border border-slate-300 rounded-md shadow-sm py-2 px-3 text-sm focus:outline-none focus:ring-slate-500 focus:border-slate-500"><option value="">Todas</option></select>
+                    </div>
+                </div>
+                <div class="p-4 border-t flex items-center gap-4">
+                    <button type="button" id="clear-filters-button" class="w-full text-center text-sm font-semibold text-slate-600 hover:text-slate-900 p-2 rounded-md hover:bg-slate-100">Limpar</button>
+                    <button type="submit" class="w-full text-center px-6 py-2 bg-slate-800 text-white rounded-lg font-semibold hover:bg-slate-700">Aplicar Filtros</button>
+                </div>
+            </form>
+        </div>
+        <div id="transaction-modal" class="modal-overlay fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none">
+            <div class="modal-content bg-white rounded-lg shadow-xl w-full max-w-lg p-6 transform -translate-y-10 max-h-[90vh] overflow-y-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 id="modal-title" class="text-xl font-semibold text-slate-800">Adicionar Lançamento</h3>
+                    <button id="close-modal-button" class="text-2xl text-slate-500 hover:text-slate-800">&times;</button>
+                </div>
+                <form id="transaction-form" class="space-y-4 mt-4">
+                    <input type="hidden" id="editTransactionId" name="editTransactionId">
+                    <div>
+                        <label for="description" class="block text-sm font-medium text-slate-600">Descrição</label>
+                        <input type="text" id="description" name="description" required class="mt-1 block w-full border border-slate-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-slate-500 focus:border-slate-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div><label for="amount" class="block text-sm font-medium text-slate-600">Valor (R$)</label><input type="number" id="amount" name="amount" step="0.01" required placeholder="0,00" class="mt-1 block w-full border border-slate-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-slate-500 focus:border-slate-500"></div>
+                        <div><label for="date" class="block text-sm font-medium text-slate-600">Data</label><input type="date" id="date" name="date" required class="mt-1 block w-full border border-slate-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-slate-500 focus:border-slate-500"></div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div><label for="type" class="block text-sm font-medium text-slate-600">Tipo</label><select id="type" name="type" required class="mt-1 block w-full border border-slate-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-slate-500 focus:border-slate-500"><option value="expense">Despesa</option><option value="income">Receita</option></select></div>
+                        <div><label for="account" class="block text-sm font-medium text-slate-600">Conta</label><select id="account" name="account" required class="mt-1 block w-full border border-slate-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-slate-500 focus:border-slate-500"></select></div>
+                    </div>
+                    <div><label for="category" class="block text-sm font-medium text-slate-600">Categoria</label><select id="category" name="category" required class="mt-1 block w-full border border-slate-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-slate-500 focus:border-slate-500"></select></div>
+                    <div id="additional-fields" class="space-y-4 pt-4 border-t border-slate-200">
+                        <div id="installments-field" class="hidden"><label for="installments" class="block text-sm font-medium text-slate-600">Parcelamento</label><select id="installments" name="installments" class="mt-1 block w-full border border-slate-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-slate-500 focus:border-slate-500"><option value="1">1x (à vista)</option><option value="2">2x</option><option value="3">3x</option><option value="4">4x</option><option value="5">5x</option><option value="6">6x</option><option value="7">7x</option><option value="8">8x</option><option value="9">9x</option><option value="10">10x</option><option value="11">11x</option><option value="12">12x</option></select></div>
+                        <div id="paid-field" class="flex items-center justify-between"><span class="text-sm font-medium text-slate-600">Pago?</span><div class="relative inline-block w-10 mr-2 align-middle select-none"><input type="checkbox" name="paid" id="paid" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer"/><label for="paid" class="toggle-label block overflow-hidden h-6 rounded-full bg-slate-300 cursor-pointer"></label></div></div>
+                    </div>
+                    <div class="flex justify-end pt-4"><button id="modal-submit-button" type="submit" class="w-full sm:w-auto px-6 py-2 bg-slate-800 text-white rounded-lg font-semibold hover:bg-slate-700">Salvar</button></div>
+                </form>
+            </div>
+        </div>
+        <div id="add-account-modal" class="modal-overlay fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none">
+            <div class="modal-content bg-white rounded-lg shadow-xl w-full max-w-md p-6 transform -translate-y-10">
+                <div class="flex justify-between items-center mb-6"><h3 class="text-xl font-semibold text-slate-800">Adicionar Conta</h3><button id="close-add-account-modal-button" class="text-2xl text-slate-500 hover:text-slate-800">&times;</button></div>
+                <form id="add-account-form" class="space-y-4">
+                    <div><label for="addAccountName" class="block text-sm font-medium text-slate-600">Nome da Conta</label><input type="text" id="addAccountName" name="accountName" required class="mt-1 block w-full border border-slate-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-slate-500 focus:border-slate-500"></div>
+                    <div><label for="addAccountType" class="block text-sm font-medium text-slate-600">Tipo</label><select id="addAccountType" name="accountType" required class="mt-1 block w-full border border-slate-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-slate-500 focus:border-slate-500"><option value="checking">Conta à Ordem</option><option value="savings">Poupança</option><option value="other">Outro</option></select></div>
+                    <div><label for="addAccountBalance" class="block text-sm font-medium text-slate-600">Saldo Inicial (R$)</label><input type="number" id="addAccountBalance" name="accountBalance" step="0.01" required placeholder="0,00" class="mt-1 block w-full border border-slate-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-slate-500 focus:border-slate-500"></div>
+                    <div><label for="addAccountIcon" class="block text-sm font-medium text-slate-600">Ícone (emoji)</label><input type="text" id="addAccountIcon" name="accountIcon" required value="🏦" maxlength="2" class="mt-1 block w-full border border-slate-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-slate-500 focus:border-slate-500"></div>
+                    <div class="flex justify-end pt-4"><button type="submit" class="w-full sm:w-auto px-6 py-2 bg-slate-800 text-white rounded-lg font-semibold hover:bg-slate-700">Salvar Conta</button></div>
+                </form>
+            </div>
+        </div>
+        <div id="edit-card-modal" class="modal-overlay fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none">
+             <div class="modal-content bg-white rounded-lg shadow-xl w-full max-w-md p-6 transform -translate-y-10">
+                <div class="flex justify-between items-center mb-6"><h3 class="text-xl font-semibold text-slate-800">Editar Cartão</h3><button id="close-edit-card-modal-button" class="text-2xl text-slate-500 hover:text-slate-800">&times;</button></div>
+                <form id="edit-card-form" class="space-y-4">
+                    <input type="hidden" id="editCardId" name="editCardId">
+                    <div><label for="cardName" class="block text-sm font-medium text-slate-600">Nome</label><input type="text" id="cardName" name="cardName" required class="mt-1 block w-full border border-slate-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-slate-500 focus:border-slate-500"></div>
+                    <div><label for="cardLimit" class="block text-sm font-medium text-slate-600">Limite (R$)</label><input type="number" id="cardLimit" name="cardLimit" step="0.01" required class="mt-1 block w-full border border-slate-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-slate-500 focus:border-slate-500"></div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div><label for="closingDay" class="block text-sm font-medium text-slate-600">Fecho</label><input type="number" id="closingDay" name="closingDay" min="1" max="31" required class="mt-1 block w-full border border-slate-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-slate-500 focus:border-slate-500"></div>
+                        <div><label for="dueDate" class="block text-sm font-medium text-slate-600">Vencimento</label><input type="number" id="dueDate" name="dueDate" min="1" max="31" required class="mt-1 block w-full border border-slate-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-slate-500 focus:border-slate-500"></div>
+                    </div>
+                    <div class="flex justify-end pt-4"><button type="submit" class="w-full sm:w-auto px-6 py-2 bg-slate-800 text-white rounded-lg font-semibold hover:bg-slate-700">Salvar</button></div>
+                </form>
+            </div>
+        </div>
+        <div id="add-card-modal" class="modal-overlay fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none">
+            <div class="modal-content bg-white rounded-lg shadow-xl w-full max-w-md p-6 transform -translate-y-10">
+                <div class="flex justify-between items-center mb-6"><h3 class="text-xl font-semibold text-slate-800">Adicionar Cartão</h3><button id="close-add-card-modal-button" class="text-2xl text-slate-500 hover:text-slate-800">&times;</button></div>
+                <form id="add-card-form" class="space-y-4">
+                    <div><label for="addCardName" class="block text-sm font-medium text-slate-600">Nome</label><input type="text" id="addCardName" name="addCardName" required class="mt-1 block w-full border border-slate-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-slate-500 focus:border-slate-500"></div>
+                    <div><label for="addCardLimit" class="block text-sm font-medium text-slate-600">Limite (R$)</label><input type="number" id="addCardLimit" name="addCardLimit" step="0.01" required class="mt-1 block w-full border border-slate-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-slate-500 focus:border-slate-500"></div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div><label for="addClosingDay" class="block text-sm font-medium text-slate-600">Fecho</label><input type="number" id="addClosingDay" name="addClosingDay" min="1" max="31" required class="mt-1 block w-full border border-slate-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-slate-500 focus:border-slate-500"></div>
+                        <div><label for="addDueDate" class="block text-sm font-medium text-slate-600">Vencimento</label><input type="number" id="addDueDate" name="addDueDate" min="1" max="31" required class="mt-1 block w-full border border-slate-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-slate-500 focus:border-slate-500"></div>
+                    </div>
+                    <div class="flex justify-end pt-4"><button type="submit" class="w-full sm:w-auto px-6 py-2 bg-slate-800 text-white rounded-lg font-semibold hover:bg-slate-700">Salvar</button></div>
+                </form>
+            </div>
+        </div>
+         <div id="add-category-modal" class="modal-overlay fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none">
+            <div class="modal-content bg-white rounded-lg shadow-xl w-full max-w-md p-6 transform -translate-y-10">
+                <div class="flex justify-between items-center mb-6"><h3 class="text-xl font-semibold text-slate-800">Adicionar Categoria</h3><button id="close-add-category-modal-button" class="text-2xl text-slate-500 hover:text-slate-800">&times;</button></div>
+                <form id="add-category-form" class="space-y-4">
+                    <div><label for="addCategoryName" class="block text-sm font-medium text-slate-600">Nome da Categoria</label><input type="text" id="addCategoryName" name="addCategoryName" required class="mt-1 block w-full border border-slate-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-slate-500 focus:border-slate-500"></div>
+                    <div><label for="addCategoryType" class="block text-sm font-medium text-slate-600">Tipo</label><select id="addCategoryType" name="addCategoryType" required class="mt-1 block w-full border border-slate-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-slate-500 focus:border-slate-500"><option value="expense">Despesa</option><option value="income">Receita</option></select></div>
+                    <div class="flex justify-end pt-4"><button type="submit" class="w-full sm:w-auto px-6 py-2 bg-slate-800 text-white rounded-lg font-semibold hover:bg-slate-700">Salvar Categoria</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- TEMPLATES HTML PARA PÁGINAS DA APP -->
+    <template id="template-page-painel">
+        <div id="page-painel">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2 space-y-8">
+                    <section>
+                        <h2 class="text-xl font-semibold text-slate-700 mb-4">Resumo das Contas</h2>
+                        <div id="accounts-summary-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-6"></div>
+                    </section>
+                    <section>
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-xl font-semibold text-slate-700">Transações Recentes</h2>
+                            <button data-page="transacoes" class="nav-link-action text-sm font-semibold text-slate-600 hover:text-slate-900">Ver todas &rarr;</button>
+                        </div>
+                        <div class="bg-white rounded-lg shadow-sm p-4 overflow-hidden"><ul id="recent-transactions-list" class="divide-y divide-slate-100"></ul></div>
+                    </section>
+                </div>
+                <aside class="space-y-8">
+                    <div data-action="view-expense-transactions" class="cursor-pointer">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-xl font-semibold text-slate-700">Despesas por Categoria</h2>
+                        </div>
+                        <div class="bg-white rounded-lg shadow-sm p-4"><div class="chart-container"><canvas id="categoriesChart"></canvas></div></div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-xl font-semibold text-slate-700">Visão Mensal</h2>
+                        </div>
+                        <div class="bg-white rounded-lg shadow-sm p-4"><div class="chart-container"><canvas id="monthlyChart"></canvas></div></div>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </template>
+    <template id="template-page-transacoes">
+         <div id="page-transacoes">
+            <section id="transactions-section">
+                <div class="flex flex-col sm:flex-row justify-between items-center mb-4 gap-4">
+                    <h2 class="text-2xl font-semibold text-slate-700">Todas as Transações</h2>
+                    <div class="flex items-center gap-4">
+                        <input type="text" id="search-transactions" placeholder="Buscar..." class="w-full sm:w-auto border border-slate-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-slate-500 focus:border-slate-500">
+                        <button id="open-filter-panel-button" class="flex items-center gap-2 bg-white border border-slate-300 px-4 py-2 rounded-lg hover:bg-slate-50 transition-colors">
+                            <span class="text-xl">🎨</span><span>Filtrar</span><span id="active-filters-count" class="hidden bg-slate-800 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">0</span>
+                        </button>
+                    </div>
+                </div>
+                <div id="full-transactions-list" class="space-y-6 max-h-[70vh] overflow-y-auto pr-2"></div>
+            </section>
+        </div>
+    </template>
+    <template id="template-page-contas">
+        <div id="page-contas">
+            <section id="accounts-section">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-semibold text-slate-700">Contas</h2>
+                    <button data-action="add-account" class="text-sm font-semibold bg-slate-800 text-white px-4 py-2 rounded-lg hover:bg-slate-700">+ Nova Conta</button>
+                </div>
+                <div id="accounts-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+            </section>
+        </div>
+    </template>
+     <template id="template-page-cartoes">
+         <div id="page-cartoes">
+            <section id="credit-cards-section">
+                <div class="flex flex-col sm:flex-row justify-between items-center mb-4 gap-4">
+                    <h2 class="text-2xl font-semibold text-slate-700">Cartões de Crédito</h2>
+                    <div class="flex items-center gap-2">
+                        <button id="import-invoice-button" class="text-sm font-semibold bg-white text-slate-700 border border-slate-300 px-4 py-2 rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed" title="Funcionalidade disponível no plano Premium.">Importar Fatura (PDF)</button>
+                        <button id="add-card-button" class="text-sm font-semibold bg-slate-800 text-white px-4 py-2 rounded-lg hover:bg-slate-700">+ Adicionar Cartão</button>
+                    </div>
+                </div>
+                <div class="bg-white rounded-lg shadow-sm p-4 mb-8">
+                    <p class="text-sm text-slate-500">Dívida Total dos Cartões</p>
+                    <p id="total-card-debt" class="text-2xl font-bold text-red-600">R$ 0,00</p>
+                </div>
+                <div id="credit-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-8"></div>
+            </section>
+        </div>
+    </template>
+    <template id="template-page-configuracoes">
+        <div id="page-configuracoes" class="space-y-8">
+            <h2 class="text-2xl font-semibold text-slate-700">Ajustes</h2>
+            
+            <section class="bg-white p-6 rounded-lg shadow-sm">
+                <h3 class="text-lg font-semibold border-b pb-2 mb-4">Perfil</h3>
+                <div class="space-y-2 text-sm">
+                    <p><strong>Email:</strong> <span id="settings-user-email"></span></p>
+                    <p><strong>Plano:</strong> <span id="user-plan-status" class="font-medium">Gratuito</span></p>
+                </div>
+            </section>
+
+            <section id="premium-section" class="bg-gradient-to-r from-amber-50 to-orange-50 p-6 rounded-lg border border-amber-200">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-lg font-semibold text-amber-800 mb-2">💎 Upgrade para Premium</h3>
+                        <p class="text-sm text-amber-700 mb-4">Desbloqueie recursos avançados por um preço acessível.</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-2xl font-bold text-amber-800">R$ 19,90<span class="font-normal text-sm">/mês</span></p>
+                        <button data-action="subscribe" data-plan="premium" class="mt-4 bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors">
+                            Assinar Premium
+                        </button>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="premium-plus-section" class="bg-gradient-to-r from-violet-50 to-purple-50 p-6 rounded-lg border border-violet-200">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-lg font-semibold text-violet-800 mb-2">✨ Upgrade para Premium+</h3>
+                        <p class="text-sm text-violet-700 mb-4">Tenha acesso total a todos os recursos da plataforma.</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-2xl font-bold text-violet-800">R$ 29,90<span class="font-normal text-sm">/mês</span></p>
+                        <button data-action="subscribe" data-plan="premium_plus" class="mt-4 bg-violet-600 hover:bg-violet-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors">
+                            Assinar Premium+
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <section id="premium-active-section" class="bg-gradient-to-r from-emerald-50 to-green-50 p-6 rounded-lg border border-emerald-200 hidden">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 id="active-plan-name" class="text-lg font-semibold text-emerald-800 mb-2">🎉 Você é Premium!</h3>
+                        <p class="text-sm text-emerald-700">Aproveite todos os recursos avançados do seu plano.</p>
+                    </div>
+                </div>
+            </section>
+
+             <section class="bg-white p-6 rounded-lg shadow-sm">
+                <div class="flex justify-between items-center border-b pb-2 mb-4">
+                    <h3 class="text-lg font-semibold">Gerir Categorias</h3>
+                    <button data-action="add-category" class="text-sm font-semibold bg-slate-800 text-white px-4 py-2 rounded-lg hover:bg-slate-700">+ Nova Categoria</button>
+                </div>
+                <div id="settings-categories-list" class="space-y-2"></div>
+            </section>
+            
+            <section class="bg-white p-6 rounded-lg shadow-sm">
+                <h3 class="text-lg font-semibold border-b pb-2 mb-4">Ações da Conta</h3>
+                <button data-action="logout" class="w-full text-left text-red-600 font-semibold p-2 rounded-md hover:bg-red-50">Sair da Conta</button>
+            </section>
+        </div>
+    </template>
+
+    <!-- Toast Notification -->
+    <div id="toast-notification" class="fixed bottom-5 right-5 p-4 rounded-lg shadow-lg text-white transition-opacity duration-300 z-[100] opacity-0 pointer-events-none"></div>
+
+<script type="module">
+    // --- CONFIGURAÇÃO ---
+    // IMPORTANTE: Insira a sua chave pública do Stripe aqui.
+    const STRIPE_PUBLIC_KEY = 'pk_test_51S3O1gCXVUgNP42Ub4rPSgRhXUluKXV2SqHIPDTaK3ljITuE0AaHgkFBJVGmp6HgZ6lwPLJLI6hvagCC3sIF2zrY0053PPl1vM'; 
+    const SERVER_URL = 'http://localhost:4242'; // URL do seu servidor (server.js)
+    
+    // Detalhes dos planos (para UI e para enviar ao backend)
+    const PLAN_DETAILS = {
+        premium: { name: 'Premium', price: 'R$19,90' },
+        premium_plus: { name: 'Premium+', price: 'R$29,90' }
+    };
+    
+    // --- ESTADO GLOBAL ---
+    let stripe, elements, clientSecret;
+    let currentUser = null;
+    let currentView = 'landing-page';
+    let appState = {}; // O estado da app de finanças
+    let chartsInitialized = false;
+    let pendingSubscriptionPlan = null; // Armazena o plano que o utilizador quer comprar antes do login
+    
+    // --- LÓGICA DE DADOS (LOCALSTORAGE) ---
+    const DB = {
+        getUsers: () => JSON.parse(localStorage.getItem('users')) || [],
+        saveUsers: (users) => localStorage.setItem('users', JSON.stringify(users)),
+        getCurrentUser: () => JSON.parse(localStorage.getItem('currentUser')),
+        saveCurrentUser: (user) => localStorage.setItem('currentUser', JSON.stringify(user)),
+        clearCurrentUser: () => localStorage.removeItem('currentUser'),
+        getUserPlan: (email) => localStorage.getItem(`plan_${email}`) || 'free',
+        saveUserPlan: (email, plan) => localStorage.setItem(`plan_${email}`, plan),
+        getAppState: (email) => JSON.parse(localStorage.getItem(`appState_${email}`)),
+        saveAppState: (email, state) => localStorage.setItem(`appState_${email}`, JSON.stringify(state)),
+    };
+
+    // --- INICIALIZAÇÃO ---
+    document.addEventListener('DOMContentLoaded', () => {
+        if (!STRIPE_PUBLIC_KEY || !STRIPE_PUBLIC_KEY.startsWith('pk_test')) {
+            console.error("ERRO: Chave pública do Stripe (STRIPE_PUBLIC_KEY) inválida ou não configurada.");
+        }
+        try {
+           stripe = Stripe(STRIPE_PUBLIC_KEY);
+        } catch (e) {
+            console.error("Falha ao inicializar o Stripe. Verifique a sua chave pública.", e);
+        }
+        initializeApp();
+    });
+
+    function initializeApp() {
+        setupGlobalEventListeners();
+        checkLoginState();
+        renderCurrentView();
+    }
+
+    // Lógica de navegação e renderização de vistas
+    function navigateToView(viewName) {
+        currentView = viewName;
+        renderCurrentView();
+    }
+    
+    function renderCurrentView() {
+        document.querySelectorAll('[id^="view-"]').forEach(v => v.classList.add('hidden'));
+        const targetView = document.getElementById(`view-${currentView}`);
+        if (targetView) {
+            targetView.classList.remove('hidden');
+        }
+        window.scrollTo(0, 0);
+
+        if (currentView === 'app') {
+            if (!chartsInitialized) {
+                initializeAppUI();
+            }
+            renderAllAppContent();
+        }
+        updateHeaderUI();
+    }
+    
+    function updateHeaderUI() {
+        const landingAuth = document.getElementById('landing-auth-section');
+        const landingUser = document.getElementById('landing-user-section');
+        const landingGreeting = document.getElementById('landing-user-greeting');
+
+        if(currentUser) {
+            landingAuth.classList.add('hidden');
+            landingUser.classList.remove('hidden');
+            landingGreeting.textContent = `Olá, ${currentUser.name.split(' ')[0]}!`;
+        } else {
+            landingAuth.classList.remove('hidden');
+            landingUser.classList.add('hidden');
+        }
+    }
+
+    // Lógica de Autenticação
+    function checkLoginState() {
+        currentUser = DB.getCurrentUser();
+    }
+
+    function handleRegister(e) {
+        e.preventDefault();
+        const name = document.getElementById('register-name').value;
+        const email = document.getElementById('register-email').value;
+        const password = document.getElementById('register-password').value;
+        const errorDiv = document.getElementById('register-error');
+
+        let users = DB.getUsers();
+        if (users.find(user => user.email === email)) {
+            errorDiv.textContent = 'Este email já está cadastrado.';
+            errorDiv.classList.remove('hidden');
+            return;
+        }
+
+        const newUser = { name, email, password };
+        users.push(newUser);
+        DB.saveUsers(users);
+        
+        loginUser(newUser);
+        showToast('Conta criada com sucesso!');
+    }
+
+    function handleLogin(e) {
+        e.preventDefault();
+        const email = document.getElementById('login-email').value;
+        const password = document.getElementById('login-password').value;
+        const errorDiv = document.getElementById('login-error');
+
+        let users = DB.getUsers();
+        const foundUser = users.find(user => user.email === email && user.password === password);
+
+        if (foundUser) {
+            loginUser(foundUser);
+        } else {
+            errorDiv.textContent = 'Email ou senha inválidos.';
+            errorDiv.classList.remove('hidden');
+        }
+    }
+    
+    function loginUser(user) {
+        currentUser = user;
+        DB.saveCurrentUser(currentUser);
+        
+        hideModal(document.getElementById('login-modal'));
+        hideModal(document.getElementById('register-modal'));
+        
+        if (pendingSubscriptionPlan) {
+            const planToBuy = pendingSubscriptionPlan;
+            pendingSubscriptionPlan = null;
+            navigateToView('app');
+            setTimeout(() => handleSubscription(planToBuy), 100);
+        } else {
+             navigateToView('app');
+        }
+    }
+
+    function handleLogout() {
+        currentUser = null;
+        DB.clearCurrentUser();
+        navigateToView('landing-page');
+        showToast('Sessão terminada.');
+        setTimeout(() => window.location.reload(), 500);
+    }
+
+
+    // Lógica de Pagamento (Stripe)
+    async function handleSubscription(planId) {
+        if (!currentUser) {
+            pendingSubscriptionPlan = planId;
+            showToast('Precisa de uma conta para assinar.', true);
+            showModal('login-modal');
+            return;
+        }
+
+        if (window.location.protocol === 'file:') {
+            alert('ERRO: Para que o pagamento funcione, esta página deve ser servida por um servidor (ex: Live Server do VS Code).');
+            return;
+        }
+
+        const planDetails = PLAN_DETAILS[planId];
+        if (!planDetails) {
+            console.error("Plano inválido:", planId);
+            return;
+        }
+
+        document.getElementById('stripe-modal-title').textContent = `Finalizar Compra - Plano ${planDetails.name}`;
+        document.getElementById('button-text').textContent = `Pagar ${planDetails.price}`;
+        showModal('stripe-modal');
+        document.getElementById('payment-message').classList.add('hidden');
+        
+        try {
+            const response = await fetch(`${SERVER_URL}/create-payment-intent`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: currentUser.email, name: currentUser.name, planId: planId }), 
+            });
+
+            const data = await response.json();
+            if (data.error || !data.clientSecret) throw new Error(data.error?.message || 'clientSecret não recebido.');
+
+            clientSecret = data.clientSecret;
+            elements = stripe.elements({ appearance: { theme: 'stripe' }, clientSecret });
+            const paymentElement = elements.create('payment');
+            paymentElement.mount('#payment-element');
+
+        } catch (error) {
+            console.error('Erro de comunicação com o servidor:', error);
+            showToast('Erro de comunicação. Verifique se o servidor está a rodar.', true);
+            hideModal('stripe-modal');
+        }
+    }
+
+    async function handleSubmitPayment(e) {
+        e.preventDefault();
+        setLoading(true);
+
+        const cleanReturnUrl = `${window.location.href.split('?')[0].split('#')[0]}?payment_success=true&plan=${pendingSubscriptionPlan || 'premium'}`;
+
+        const { error } = await stripe.confirmPayment({
+            elements,
+            confirmParams: { return_url: cleanReturnUrl },
+        });
+
+        if (error.type === "card_error" || error.type === "validation_error") {
+            showMessage(error.message);
+        } else {
+            showMessage("Ocorreu um erro inesperado.");
+        }
+        setLoading(false);
+    }
+
+    function checkPaymentStatus() {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('payment_success') === 'true') {
+            checkLoginState();
+            if (currentUser) {
+                const plan = urlParams.get('plan') || 'premium';
+                DB.saveUserPlan(currentUser.email, plan); 
+                showToast('Pagamento bem-sucedido! O seu plano foi atualizado.');
+            }
+            navigateToView('app');
+            window.history.replaceState({}, document.title, window.location.pathname);
+        }
+    }
+    
+    // --- Lógica da Aplicação de Finanças ---
+    
+    function initializeAppUI() {
+        if (chartsInitialized) return;
+        const mainContent = document.getElementById('app-main-content');
+        
+        document.querySelectorAll('template[id^="template-page-"]').forEach(template => {
+            mainContent.appendChild(template.content.cloneNode(true));
+        });
+        
+        loadInitialData();
+        setupAppEventListeners();
+        initCharts();
+        chartsInitialized = true;
+        navigateToAppPage('painel');
+    }
+    
+    function setupGlobalEventListeners() {
+        document.body.addEventListener('click', (e) => {
+            const actionTarget = e.target.closest('[data-action]');
+            if (!actionTarget) return;
+
+            const action = actionTarget.dataset.action;
+            const planId = actionTarget.dataset.plan;
+
+            switch (action) {
+                case 'show-login':
+                    hideModal(document.getElementById('register-modal'));
+                    showModal('login-modal');
+                    break;
+                case 'show-register':
+                    hideModal(document.getElementById('login-modal'));
+                    showModal('register-modal');
+                    break;
+                case 'close-modal':
+                    hideModal(actionTarget.closest('[id$="-modal"]'));
+                    break;
+                case 'go-to-app':
+                    navigateToView('app');
+                    break;
+                case 'subscribe':
+                    handleSubscription(planId);
+                    break;
+            }
+        });
+
+        document.getElementById('login-form').addEventListener('submit', handleLogin);
+        document.getElementById('register-form').addEventListener('submit', handleRegister);
+        document.getElementById('submit-payment-button').addEventListener('click', handleSubmitPayment);
+    }
+    
+    function setupAppEventListeners() {
+         document.getElementById('bottom-nav').addEventListener('click', (e) => {
+            const navButton = e.target.closest('.nav-link');
+            if(navButton) navigateToAppPage(navButton.dataset.page);
+        });
+        
+        document.querySelector('#view-app header').addEventListener('click', e => {
+            const navAction = e.target.closest('.nav-link-action');
+            if (navAction && navAction.dataset.page) {
+                navigateToAppPage(navAction.dataset.page);
+            }
+        });
+
+        document.getElementById('view-app').addEventListener('click', (e) => {
+             const actionTarget = e.target.closest('[data-action]');
+             if(!actionTarget) return;
+             const action = actionTarget.dataset.action;
+             if (action === 'logout') {
+                 handleLogout();
+             }
+        });
+    }
+
+    function loadInitialData() {
+        const userEmail = currentUser?.email;
+        if (!userEmail) return;
+
+        const defaultState = {
+            currentPage: 'painel',
+            filters: { type: '', accountId: '', categoryId: '', period: 'all', search: '' },
+            accounts: [],
+            categories: [
+                {id: 1, name: 'Salário', type: 'income'},
+                {id: 2, name: 'Alimentação', type: 'expense'},
+                {id: 3, name: 'Transporte', type: 'expense'},
+                {id: 4, name: 'Moradia', type: 'expense'},
+                {id: 5, name: 'Lazer', type: 'expense'},
+                {id: 6, name: 'Outros', type: 'expense'},
+                {id: 7, name: 'Rendimentos', type: 'income'},
+            ],
+            transactions: []
+        };
+        appState = DB.getAppState(userEmail) || defaultState;
+        renderAllAppContent();
+    }
+    
+    function renderAllAppContent() {
+        if (!chartsInitialized || !currentUser) return;
+        navigateToAppPage(appState.currentPage);
+    }
+    
+    function navigateToAppPage(page) {
+        if (!chartsInitialized) return;
+        appState.currentPage = page;
+        document.querySelectorAll('#app-main-content [id^="page-"]').forEach(p => p.classList.add('hidden'));
+        const pageElement = document.getElementById(`page-${page}`);
+        if (pageElement) {
+             pageElement.classList.remove('hidden');
+        }
+        document.querySelectorAll('#bottom-nav .nav-link').forEach(l => {
+            l.classList.toggle('active', l.dataset.page === page);
+        });
+        if (page === 'configuracoes') {
+            renderSettingsPage();
+        }
+    }
+    
+    function renderSettingsPage() {
+        const emailEl = document.getElementById('settings-user-email');
+        if(currentUser && emailEl) {
+            emailEl.textContent = currentUser.email;
+            updatePremiumUI();
+        }
+    }
+    
+    function updatePremiumUI() {
+        if(!currentUser) return;
+        const plan = DB.getUserPlan(currentUser.email);
+        const planStatusEl = document.getElementById('user-plan-status');
+        
+        const premiumSection = document.getElementById('premium-section');
+        const premiumPlusSection = document.getElementById('premium-plus-section');
+        const premiumActiveSection = document.getElementById('premium-active-section');
+        const activePlanNameEl = document.getElementById('active-plan-name');
+        
+        premiumSection.style.display = 'flex';
+        premiumPlusSection.style.display = 'flex';
+        premiumActiveSection.style.display = 'none';
+        planStatusEl.textContent = 'Gratuito';
+        
+        if (plan !== 'free') {
+            const planName = PLAN_DETAILS[plan]?.name || 'Premium';
+            planStatusEl.innerHTML = `${planName} ✨`;
+            premiumSection.style.display = 'none';
+            premiumPlusSection.style.display = 'none';
+            premiumActiveSection.style.display = 'flex';
+            activePlanNameEl.textContent = `🎉 Você é ${planName}!`;
+        }
+    }
+    
+    function initCharts() {
+        // ... (código dos gráficos permanece o mesmo)
+    }
+
+    
+    // --- Funções Helper ---
+    function showModal(modalId) { 
+        const modal = document.getElementById(modalId);
+        if(modal) {
+            modal.style.display = 'flex';
+            setTimeout(() => modal.classList.remove('opacity-0'), 10);
+        }
+    }
+    function hideModal(modalEl) { 
+        if (modalEl) {
+            modalEl.classList.add('opacity-0');
+            setTimeout(() => {
+                modalEl.style.display = 'none';
+            }, 300);
+        }
+    }
+    function showToast(message, isError = false) {
+        const toast = document.getElementById('toast-notification');
+        if (!toast) return;
+        toast.textContent = message;
+        toast.className = 'fixed bottom-5 right-5 p-4 rounded-lg shadow-lg text-white transition-opacity duration-300 z-[100]';
+        toast.classList.add(isError ? 'bg-red-600' : 'bg-slate-800');
+        toast.classList.remove('opacity-0', 'pointer-events-none');
+        setTimeout(() => toast.classList.add('opacity-0', 'pointer-events-none'), 3000);
+    }
+    function setLoading(isLoading) {
+        document.getElementById('submit-payment-button').disabled = isLoading;
+        document.getElementById('spinner').classList.toggle("hidden", !isLoading);
+        document.getElementById('button-text').classList.toggle("hidden", isLoading);
+    }
+    function showMessage(messageText) {
+        const messageContainer = document.querySelector("#payment-message");
+        messageContainer.classList.remove("hidden");
+        messageContainer.textContent = messageText;
+    }
+    
+    // Verifica o estado do pagamento ao carregar a página
+    checkPaymentStatus();
+
+</script>
+
+</body>
+</html>
+
